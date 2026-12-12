@@ -1,0 +1,5 @@
+# Week 1 - Project 2: Thinking in HTML (Interactive Web Applications)
+# Lightweight server & packaging utilities
+# Note: All 5 HTML applications run 100% standalone and offline in any browser with zero runtime dependencies.
+requests>=2.31.0
+

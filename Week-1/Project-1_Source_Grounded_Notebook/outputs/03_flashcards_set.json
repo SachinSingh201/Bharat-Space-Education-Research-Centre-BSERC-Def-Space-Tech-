@@ -1,0 +1,39 @@
+[
+  {
+    "card_id": 1,
+    "front": "Vis-Viva Equation",
+    "back": "v^2 = mu * (2/r - 1/a). Relates instantaneous speed v at distance r to semi-major axis a.",
+    "citation": "SRC-01, Section 4.2"
+  },
+  {
+    "card_id": 2,
+    "front": "Critical Inclination Value",
+    "back": "i = 63.435° or 116.565°. Condition where 5*cos^2(i) - 1 = 0, causing apsidal precession (d_omega/dt) to vanish.",
+    "citation": "SRC-03, Section 2"
+  },
+  {
+    "card_id": 3,
+    "front": "Hohmann Transfer Semi-Major Axis",
+    "back": "a_tx = (r1 + r2) / 2. Connects initial circular orbit r1 to final circular orbit r2.",
+    "citation": "SRC-01, Section 4.3"
+  },
+  {
+    "card_id": 4,
+    "front": "Molniya Orbit Purpose",
+    "back": "High-eccentricity orbit at critical inclination (63.4°) designed to keep apogee stationary over high northern latitudes.",
+    "citation": "SRC-03, Section 2"
+  },
+  {
+    "card_id": 5,
+    "front": "Chandrayaan-3 TLI Delta-v",
+    "back": "Approximately 276.4 m/s executed near perigee on August 1, 2023, propelling the craft into a 5-day Lunar Transfer Trajectory.",
+    "citation": "SRC-02, Section 2"
+  },
+  {
+    "card_id": 6,
+    "front": "Four Phases of Lunar Powered Descent",
+    "back": "1. Rough Braking (30 km to 7.4 km)\n2. Attitude Hold (7.4 km to 6.8 km)\n3. Fine Braking (6.8 km to 800 m)\n4. Terminal Hazard Avoidance & Touchdown (150 m to 0 m).",
+    "citation": "SRC-05, Excerpt 2"
+  }
+]
+

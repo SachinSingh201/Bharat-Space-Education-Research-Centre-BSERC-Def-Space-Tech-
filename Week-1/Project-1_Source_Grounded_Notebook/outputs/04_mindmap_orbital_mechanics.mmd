@@ -1,0 +1,30 @@
+```mermaid
+graph TD
+    OM["Orbital Mechanics & Astrodynamics"]
+
+    OM --> TB["Two-Body Problem (SRC-01)"]
+    TB --> COMs["Constants of Motion"]
+    COMs --> H["Angular Momentum (h = r x v) -> Planar Orbit"]
+    COMs --> E["Mechanical Energy (E = -mu / 2a)"]
+    TB --> VV["Vis-Viva Equation: v^2 = mu(2/r - 1/a)"]
+
+    OM --> OMans["Orbital Maneuvers (SRC-01, SRC-02)"]
+    OMans --> HT["Hohmann Transfer (Two-Impulse, Minimum Energy)"]
+    OMans --> EBM["Earth-Bound Phasing Manoeuvres (ISRO EBM-1 to 5)"]
+    OMans --> TLI["Trans-Lunar Insertion (TLI: dv = 276.4 m/s)"]
+    OMans --> LOI["Lunar Orbit Insertion (Retrograde Capture)"]
+
+    OM --> PERT["Perturbations (SRC-03)"]
+    PERT --> J2["J2 Earth Oblateness"]
+    J2 --> Reg["Nodal Regression (d_Omega/dt)"]
+    J2 --> Aps["Apsidal Precession (d_omega/dt)"]
+    Aps --> Crit["Critical Inclination (i = 63.435 deg) -> Molniya Orbit"]
+    PERT --> Drag["Atmospheric Drag (Low Earth Orbit Decay)"]
+
+    OM --> LND["Powered Descent Guidance (SRC-05)"]
+    LND --> RB["Rough Braking Phase (30km -> 7.4km)"]
+    LND --> AH["Attitude Hold (7.4km -> 6.8km)"]
+    LND --> FB["Fine Braking (6.8km -> 800m)"]
+    LND --> TH["Terminal Hover & Hazard Avoidance (150m -> Touchdown)"]
+```
+

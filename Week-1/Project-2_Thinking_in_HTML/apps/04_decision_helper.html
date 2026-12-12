@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data:; connect-src 'none'; object-src 'none';">
+  <title>Multi-Criteria Decision Matrix & Trade Study Engine</title>
+  <style>
+    :root {
+      --bg-page: #f8f9fa;
+      --bg-surface: #ffffff;
+      --border-subtle: #e5e7eb;
+      --border-strong: #d1d5db;
+      --text-main: #111827;
+      --text-muted: #4b5563;
+      --text-dim: #9ca3af;
+      --accent: #1e3a8a;
+      --accent-soft: #eff6ff;
+      --gold: #b45309;
+      --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-stack);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding: 24px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .title-area h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .title-area p {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid #bfdbfe;
+      margin-bottom: 6px;
+    }
+
+    .layout-grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .layout-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .panel-header h2 {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    /* Weight Sliders */
+    .weight-item {
+      margin-bottom: 16px;
+    }
+
+    .weight-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8125rem;
+      margin-bottom: 4px;
+    }
+
+    .weight-label-row .pct {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Rank Cards */
+    .rank-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .rank-card {
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 16px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: all 0.25s ease;
+    }
+
+    .rank-card.top-rank {
+      border-color: #fde68a;
+      background: #fffdf5;
+    }
+
+    .rank-pos {
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+    }
+
+    .rank-card.top-rank .rank-pos {
+      color: var(--gold);
+    }
+
+    .candidate-name {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .composite-score {
+      font-size: 1.5rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: var(--text-main);
+      margin-top: auto;
+    }
+
+    /* Matrix Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8125rem;
+      text-align: left;
+    }
+
+    th {
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    tr:hover td { background: #fafafa; }
+
+    input[type="number"] {
+      width: 60px;
+      padding: 4px 6px;
+      font-size: 0.8125rem;
+      font-family: var(--font-mono);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+    }
+
+    /* Sensitivity Banner */
+    .sensitivity-banner {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 6px;
+      padding: 12px 16px;
+      font-size: 0.8125rem;
+      color: #166534;
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      padding: 6px 14px;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .btn:hover { background: #f3f4f6; }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover { background: #172554; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="title-area">
+      <div class="badge">Decision Matrix Analysis</div>
+      <h1>Multi-Criteria Decision Matrix & Trade Study Engine</h1>
+      <p>Evaluate and re-rank candidates live using Simple Additive Weighting (SAW) with sensitivity analysis.</p>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <button id="addCandidateBtn" class="btn">+ Add Option</button>
+      <button id="exportMatrixBtn" class="btn">Export JSON</button>
+      <button id="resetMatrixBtn" class="btn">Reset Defaults</button>
+    </div>
+  </header>
+
+  <div class="layout-grid">
+    <!-- Left Sidebar: Criteria & Weights -->
+    <div>
+      <section class="panel">
+        <div class="panel-header">
+          <h2>1. Criteria Weights (Normalized)</h2>
+          <span style="font-size: 0.75rem; font-family: var(--font-mono); color: var(--accent);" id="weightSumLabel">Total: 100%</span>
+        </div>
+        <div id="weightsContainer">
+          <!-- Dynamically populated sliders -->
+        </div>
+        <p style="font-size: 0.75rem; color: var(--text-dim); margin-top: 8px;">
+          Adjusting any slider automatically re-normalizes all weights proportionally to 100%.
+        </p>
+      </section>
+
+      <!-- Sensitivity Analysis Readout -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>2. Sensitivity Analysis</h2>
+        </div>
+        <div id="sensitivityText" style="font-size: 0.8125rem; color: var(--text-muted); line-height: 1.6;">
+          Calculating threshold...
+        </div>
+      </section>
+    </div>
+
+    <!-- Right Column: Rank Cards & Scoring Matrix -->
+    <div>
+      <!-- Live Leaderboard Cards -->
+      <div class="rank-cards" id="rankCardsContainer">
+        <!-- Rendered via JS -->
+      </div>
+
+      <!-- Detail Scoring Matrix Table -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>3. Performance Ratings Matrix (Scale 1–10)</h2>
+        </div>
+        <div class="table-wrap">
+          <table id="matrixTable">
+            <thead>
+              <tr id="matrixHeaderRow">
+                <!-- Dynamically populated -->
+              </tr>
+            </thead>
+            <tbody id="matrixBody">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Criteria Definitions
+  let criteria = [
+    { id: "c1", name: "Technical Impact & Scope", weight: 35 },
+    { id: "c2", name: "Compensation / Fellowship Grant", weight: 25 },
+    { id: "c3", name: "Mentorship & Team Depth", weight: 20 },
+    { id: "c4", name: "Autonomy & Execution Pace", weight: 20 }
+  ];
+
+  // Candidates / Alternatives Dataset
+  let candidates = [
+    { id: "opt1", name: "Orbital Dynamics R&D (ISRO SAC)", scores: { c1: 9.5, c2: 7.0, c3: 9.0, c4: 6.5 } },
+    { id: "opt2", name: "Constellation Guidance Lead (Pixxel)", scores: { c1: 9.0, c2: 8.5, c3: 7.5, c4: 9.0 } },
+    { id: "opt3", name: "Deep-Space Navigation Fellow (BSERC)", scores: { c1: 8.5, c2: 7.5, c3: 9.5, c4: 8.0 } },
+    { id: "opt4", name: "SSA Trajectory Analyst (Digantara)", scores: { c1: 8.0, c2: 8.0, c3: 7.0, c4: 8.5 } }
+  ];
+
+  // Calculate Composite Weighted Score: Score = Sum(weight_i * rating_i) / 100
+  function computeRankings() {
+    // 1. Calculate scores
+    const results = candidates.map(cand => {
+      let total = 0;
+      criteria.forEach(crit => {
+        const rating = cand.scores[crit.id] || 0;
+        total += (crit.weight / 100) * rating;
+      });
+      return {
+        ...cand,
+        compositeScore: total
+      };
+    });
+
+    // 2. Sort descending
+    results.sort((a, b) => b.compositeScore - a.compositeScore);
+    return results;
+  }
+
+  // Render Weight Sliders
+  function renderWeights() {
+    const container = document.getElementById('weightsContainer');
+    container.innerHTML = '';
+
+    criteria.forEach((crit, idx) => {
+      const div = document.createElement('div');
+      div.className = 'weight-item';
+      div.innerHTML = `
+        <div class="weight-label-row">
+          <span>${crit.name}</span>
+          <span class="pct" id="wVal_${crit.id}">${crit.weight.toFixed(1)}%</span>
+        </div>
+        <input type="range" id="slider_${crit.id}" min="5" max="80" step="1" value="${crit.weight}">
+      `;
+
+      div.querySelector('input').addEventListener('input', (e) => {
+        handleWeightChange(idx, parseFloat(e.target.value));
+      });
+
+      container.appendChild(div);
+    });
+  }
+
+  // Weight Normalization Engine
+  function handleWeightChange(changedIdx, newVal) {
+    const oldVal = criteria[changedIdx].weight;
+    criteria[changedIdx].weight = newVal;
+    const diff = newVal - oldVal;
+
+    // Distribute negative diff to other criteria proportionally
+    const otherCriteria = criteria.filter((_, i) => i !== changedIdx);
+    const otherSum = otherCriteria.reduce((sum, c) => sum + c.weight, 0);
+
+    if (otherSum > 0) {
+      otherCriteria.forEach(c => {
+        c.weight -= diff * (c.weight / otherSum);
+        if (c.weight < 1) c.weight = 1; // Prevent negative
+      });
+    }
+
+    // Force strict 100% sum
+    const total = criteria.reduce((sum, c) => sum + c.weight, 0);
+    criteria.forEach(c => {
+      c.weight = (c.weight / total) * 100;
+      document.getElementById(`wVal_${c.id}`).textContent = c.weight.toFixed(1) + '%';
+      document.getElementById(`slider_${c.id}`).value = c.weight;
+    });
+
+    renderAll();
+  }
+
+  // Render Rank Cards
+  function renderRankCards(ranked) {
+    const container = document.getElementById('rankCardsContainer');
+    container.innerHTML = '';
+
+    ranked.forEach((item, idx) => {
+      const card = document.createElement('div');
+      card.className = 'rank-card' + (idx === 0 ? ' top-rank' : '');
+      card.innerHTML = `
+        <div class="rank-pos">#${idx + 1} ${idx === 0 ? '★ RECOMMENDED' : 'OPTION'}</div>
+        <div class="candidate-name">${escapeHtml(item.name)}</div>
+        <div style="font-size: 0.75rem; color: var(--text-dim); margin-top: 4px;">Weighted Score:</div>
+        <div class="composite-score">${item.compositeScore.toFixed(2)} <span style="font-size: 0.75rem; font-weight: normal; color: var(--text-dim);">/ 10</span></div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  // Render Scoring Matrix Table
+  function renderMatrix() {
+    const headerRow = document.getElementById('matrixHeaderRow');
+    headerRow.innerHTML = '<th>Option / Candidate</th>';
+    criteria.forEach(c => {
+      headerRow.innerHTML += `<th style="text-align: right;">${escapeHtml(c.name)}</th>`;
+    });
+    headerRow.innerHTML += '<th style="text-align: right;">Final Score</th>';
+
+    const tbody = document.getElementById('matrixBody');
+    tbody.innerHTML = '';
+
+    const ranked = computeRankings();
+
+    candidates.forEach(cand => {
+      const row = document.createElement('tr');
+      let html = `<td><strong>${escapeHtml(cand.name)}</strong></td>`;
+      criteria.forEach(crit => {
+        const score = cand.scores[crit.id] || 0;
+        html += `
+          <td style="text-align: right;">
+            <input type="number" min="1" max="10" step="0.5" value="${score}" data-cand="${cand.id}" data-crit="${crit.id}" class="score-input">
+          </td>
+        `;
+      });
+
+      const candRanked = ranked.find(r => r.id === cand.id);
+      html += `<td style="text-align: right; font-family: var(--font-mono); font-weight: 700; color: var(--accent);">${candRanked ? candRanked.compositeScore.toFixed(2) : '0.00'}</td>`;
+      row.innerHTML = html;
+
+      tbody.appendChild(row);
+    });
+
+    // Add score change listeners
+    document.querySelectorAll('.score-input').forEach(input => {
+      input.addEventListener('change', (e) => {
+        const candId = e.target.dataset.cand;
+        const critId = e.target.dataset.crit;
+        const val = Math.min(10, Math.max(1, parseFloat(e.target.value) || 1));
+        e.target.value = val;
+
+        const targetCand = candidates.find(c => c.id === candId);
+        if (targetCand) {
+          targetCand.scores[critId] = val;
+          renderAll();
+        }
+      });
+    });
+  }
+
+  // Sensitivity Analysis
+  function updateSensitivity(ranked) {
+    const textEl = document.getElementById('sensitivityText');
+    if (ranked.length < 2) {
+      textEl.textContent = "Requires at least 2 candidates for sensitivity analysis.";
+      return;
+    }
+
+    const first = ranked[0];
+    const second = ranked[1];
+    const margin = first.compositeScore - second.compositeScore;
+
+    // Find the criterion with the highest weight
+    const topWeightCrit = [...criteria].sort((a, b) => b.weight - a.weight)[0];
+    const neededRatingDelta = (margin / (topWeightCrit.weight / 100)).toFixed(1);
+
+    textEl.innerHTML = `
+      <strong>Current Winning Margin:</strong> ${margin.toFixed(2)} pts.<br>
+      Option #1 (<em>${escapeHtml(first.name)}</em>) leads Option #2 (<em>${escapeHtml(second.name)}</em>).<br>
+      To overturn this rank solely via <strong>${topWeightCrit.name}</strong> (${topWeightCrit.weight.toFixed(0)}% weight), Option #2 would need to raise its rating by at least <strong>+${neededRatingDelta} points</strong>.
+    `;
+  }
+
+  function renderAll() {
+    const ranked = computeRankings();
+    renderRankCards(ranked);
+    renderMatrix();
+    updateSensitivity(ranked);
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  // Export Matrix
+  function exportMatrix() {
+    const data = { criteria, candidates, ranked: computeRankings() };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `decision_matrix_${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    renderWeights();
+    renderAll();
+
+    document.getElementById('exportMatrixBtn').addEventListener('click', exportMatrix);
+
+    document.getElementById('addCandidateBtn').addEventListener('click', () => {
+      const name = prompt('Enter new candidate/alternative title:');
+      if (name && name.trim()) {
+        const newId = 'opt_' + Date.now();
+        const initialScores = {};
+        criteria.forEach(c => initialScores[c.id] = 7.0);
+        candidates.push({ id: newId, name: name.trim(), scores: initialScores });
+        renderAll();
+      }
+    });
+
+    document.getElementById('resetMatrixBtn').addEventListener('click', () => {
+      if (confirm('Reset criteria weights and candidates to default state?')) {
+        location.reload();
+      }
+    });
+  });
+</script>
+
+</body>
+</html>
+

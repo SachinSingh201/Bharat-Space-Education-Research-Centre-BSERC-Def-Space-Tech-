@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data:; connect-src 'none'; object-src 'none';">
+  <title>Personal Finance Explorer & Duplicate Auditor</title>
+  <style>
+    :root {
+      --bg-page: #f9fafb;
+      --bg-surface: #ffffff;
+      --border-subtle: #e5e7eb;
+      --border-strong: #d1d5db;
+      --text-main: #111827;
+      --text-muted: #4b5563;
+      --text-dim: #9ca3af;
+      --accent: #0f766e; /* Deep spruce teal */
+      --accent-soft: #f0fdfa;
+      --warning: #b45309;
+      --warning-soft: #fffbeb;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-stack);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding: 24px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .title-area h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .title-area p {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .badge-demo {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid #ccfbf1;
+      margin-bottom: 6px;
+    }
+
+    /* Duplicate Alert Banner */
+    .alert-banner {
+      background: var(--warning-soft);
+      border: 1px solid #fde68a;
+      border-radius: 6px;
+      padding: 14px 18px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .alert-text {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.875rem;
+      color: var(--warning);
+      font-weight: 500;
+    }
+
+    .alert-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Grid */
+    .grid-layout {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 24px;
+    }
+
+    @media (max-width: 880px) {
+      .grid-layout { grid-template-columns: 1fr; }
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .panel-header h2 {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    /* Metric Cards */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 600px) {
+      .stats-row { grid-template-columns: 1fr; }
+    }
+
+    .stat-card {
+      background: #fff;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 16px;
+    }
+
+    .stat-card .lbl {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+
+    .stat-card .val {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      margin-top: 4px;
+    }
+
+    /* Controls Bar */
+    .controls-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      padding: 4px 10px;
+      font-size: 0.8125rem;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .filter-btn.active {
+      background: var(--text-main);
+      color: #fff;
+      border-color: var(--text-main);
+    }
+
+    input[type="text"], input[type="number"], select {
+      padding: 6px 10px;
+      font-size: 0.8125rem;
+      font-family: var(--font-stack);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      background: #fff;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8125rem;
+      text-align: left;
+    }
+
+    th {
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      font-weight: 600;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text-main);
+    }
+
+    tr:hover td { background: #fafafa; }
+
+    .amt-cell {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .category-tag {
+      font-size: 0.6875rem;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: #f3f4f6;
+      color: var(--text-muted);
+    }
+
+    .duplicate-row {
+      background: #fffbeb !important;
+    }
+
+    .duplicate-badge {
+      display: inline-block;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: #fef3c7;
+      color: #92400e;
+      margin-left: 6px;
+    }
+
+    /* Savings Slider Widget */
+    .slider-box {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 12px 0;
+    }
+
+    .slider-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .slider-row .val {
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .projection-metric {
+      padding: 12px;
+      background: var(--accent-soft);
+      border: 1px solid #ccfbf1;
+      border-radius: 4px;
+      margin-top: 10px;
+    }
+
+    .projection-metric .lbl {
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .projection-metric .val {
+      font-size: 1.25rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: var(--accent);
+      margin-top: 2px;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 6px 14px;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .btn:hover { background: #f3f4f6; }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover { background: #115e59; }
+    .btn-sm { padding: 4px 8px; font-size: 0.75rem; }
+    .btn-danger { color: var(--danger); border-color: #fecaca; }
+    .btn-danger:hover { background: var(--danger-soft); }
+
+    /* Category Bar Chart */
+    .cat-bar {
+      margin-bottom: 10px;
+    }
+
+    .cat-bar-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      margin-bottom: 4px;
+    }
+
+    .cat-bar-track {
+      height: 8px;
+      background: #f3f4f6;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .cat-bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 4px;
+      transition: width 0.3s ease;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="title-area">
+      <div class="badge-demo">Demo Dataset · October 2026 Verified Records</div>
+      <h1>Personal Finance Explorer & Duplicate Auditor</h1>
+      <p>Analyze category expenditures, detect accidental duplicate payments, and project savings goals.</p>
+    </div>
+    <div style="display: flex; gap: 8px; align-items: center;">
+      <button id="addTxModalBtn" class="btn btn-primary">+ Add Entry</button>
+      <button id="exportCsvBtn" class="btn">Export CSV</button>
+      <button id="resetDataBtn" class="btn btn-sm">Reset Demo</button>
+    </div>
+  </header>
+
+  <!-- Duplicate Alert Banner -->
+  <div class="alert-banner" id="duplicateBanner" style="display: none;">
+    <div class="alert-text">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/>
+        <line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+      <span id="duplicateAlertText">Potential duplicate transaction detected: ₹850 at 'Brew & Beans' charged twice within 2 hours.</span>
+    </div>
+    <div class="alert-actions">
+      <button class="btn btn-sm" id="dismissDuplicateBtn">Dismiss Alert</button>
+      <button class="btn btn-sm btn-danger" id="purgeDuplicateBtn">Remove Duplicate</button>
+    </div>
+  </div>
+
+  <!-- Top Metric Cards -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="lbl">Total Spending (Filtered)</div>
+      <div class="val" id="statTotalSpend">₹0</div>
+    </div>
+    <div class="stat-card">
+      <div class="lbl">Transactions Count</div>
+      <div class="val" id="statTxCount">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="lbl">Largest Expense</div>
+      <div class="val" id="statLargestSpend">₹0</div>
+    </div>
+  </div>
+
+  <div class="grid-layout">
+    <!-- Main Column: Ledger & Filters -->
+    <div>
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Transaction Ledger</h2>
+          <span style="font-size: 0.75rem; color: var(--text-dim);" id="tableCountLabel">Showing 0 entries</span>
+        </div>
+
+        <!-- Filter & Search Controls -->
+        <div class="controls-bar">
+          <input type="text" id="searchInput" placeholder="Search merchant or notes..." style="flex: 1; min-width: 180px;">
+          <div style="display: flex; gap: 4px; flex-wrap: wrap;" id="categoryFilterGroup">
+            <button class="filter-btn active" data-cat="all">All</button>
+            <button class="filter-btn" data-cat="Housing">Housing</button>
+            <button class="filter-btn" data-cat="Groceries">Groceries</button>
+            <button class="filter-btn" data-cat="Transit">Transit</button>
+            <button class="filter-btn" data-cat="Dining">Dining</button>
+            <button class="filter-btn" data-cat="Utilities">Utilities</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table id="transactionsTable">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Merchant / Description</th>
+                <th>Category</th>
+                <th style="text-align: right;">Amount (INR)</th>
+                <th style="text-align: center;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="txTableBody">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Sidebar Column: Spending Breakdown & Savings Slider -->
+    <div>
+      <!-- Category Distribution Panel -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Category Breakdown</h2>
+        </div>
+        <div id="categoryBreakdownContainer">
+          <!-- Dynamically populated bars -->
+        </div>
+      </section>
+
+      <!-- Monthly Savings Slider Panel -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Savings Target Explorer</h2>
+        </div>
+        <div class="slider-box">
+          <div class="slider-row">
+            <span style="font-size: 0.8125rem; color: var(--text-muted);">Monthly Target:</span>
+            <span class="val" id="savingsTargetVal">₹15,000</span>
+          </div>
+          <input type="range" id="savingsSlider" min="1000" max="60000" step="1000" value="15000">
+
+          <div class="projection-metric">
+            <div class="lbl">1-Year Accumulated (No Int.)</div>
+            <div class="val" id="proj1Year">₹1,80,000</div>
+          </div>
+          <div class="projection-metric" style="background: #f8fafc; border-color: var(--border-subtle);">
+            <div class="lbl" style="color: var(--text-muted);">3-Year Corpus @ 7.2% FD</div>
+            <div class="val" id="proj3Year" style="color: var(--text-main);">₹6,02,480</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- Add Transaction Modal (Native Accessible Dialog) -->
+<dialog id="addTxDialog" style="border: 1px solid var(--border-strong); border-radius: 6px; padding: 20px; max-width: 400px; width: 100%; margin: auto;">
+  <h3 style="font-size: 1rem; margin-bottom: 12px;">Add Transaction</h3>
+  <form id="addTxForm" method="dialog" style="display: flex; flex-direction: column; gap: 10px;">
+    <div>
+      <label style="font-size: 0.75rem; font-weight: 600; display: block; margin-bottom: 4px;">Merchant / Note</label>
+      <input type="text" id="newMerchant" required style="width: 100%;" placeholder="e.g. Metro Ticket">
+    </div>
+    <div>
+      <label style="font-size: 0.75rem; font-weight: 600; display: block; margin-bottom: 4px;">Category</label>
+      <select id="newCategory" style="width: 100%;">
+        <option value="Groceries">Groceries</option>
+        <option value="Housing">Housing</option>
+        <option value="Transit">Transit</option>
+        <option value="Dining">Dining</option>
+        <option value="Utilities">Utilities</option>
+      </select>
+    </div>
+    <div>
+      <label style="font-size: 0.75rem; font-weight: 600; display: block; margin-bottom: 4px;">Amount (₹)</label>
+      <input type="number" id="newAmount" min="1" step="0.5" required style="width: 100%;" placeholder="e.g. 450">
+    </div>
+    <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px;">
+      <button type="button" class="btn" id="closeDialogBtn">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Transaction</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  // Initial Verified Dataset (October 2026 Sample Records)
+  const INITIAL_TRANSACTIONS = [
+    { id: "tx_101", date: "2026-10-01", merchant: "Urban Estate Rental", category: "Housing", amount: 24000 },
+    { id: "tx_102", date: "2026-10-03", merchant: "Nature Fresh Mart", category: "Groceries", amount: 2850 },
+    { id: "tx_103", date: "2026-10-04", merchant: "State Power Distribution", category: "Utilities", amount: 1640 },
+    { id: "tx_104", date: "2026-10-06", merchant: "Metro Rail Card Recharge", category: "Transit", amount: 800 },
+    { id: "tx_105", date: "2026-10-08", merchant: "Brew & Beans Café", category: "Dining", amount: 850 },
+    { id: "tx_106", date: "2026-10-08", merchant: "Brew & Beans Café", category: "Dining", amount: 850 }, // Intended duplicate for auditor test
+    { id: "tx_107", date: "2026-10-12", merchant: "Green Valley Organics", category: "Groceries", amount: 1420 },
+    { id: "tx_108", date: "2026-10-15", merchant: "Fuel Station IndianOil", category: "Transit", amount: 2200 },
+    { id: "tx_109", date: "2026-10-18", merchant: "Fiber Optic Broadband", category: "Utilities", amount: 999 },
+    { id: "tx_110", date: "2026-10-22", merchant: "Dosa Corner", category: "Dining", amount: 340 }
+  ];
+
+  let transactions = [];
+  let activeCategory = 'all';
+  let searchQuery = '';
+  let pendingDuplicateId = null;
+
+  // Initialize
+  function initData() {
+    try {
+      const saved = localStorage.getItem('money_explorer_txs');
+      transactions = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(INITIAL_TRANSACTIONS));
+    } catch (e) {
+      transactions = JSON.parse(JSON.stringify(INITIAL_TRANSACTIONS));
+    }
+  }
+
+  function saveData() {
+    try {
+      localStorage.setItem('money_explorer_txs', JSON.stringify(transactions));
+    } catch (e) {}
+  }
+
+  // Duplicate Auditor Algorithm:
+  // Detects identical amount + merchant on the same date (or within 24h)
+  function auditDuplicates() {
+    const banner = document.getElementById('duplicateBanner');
+    const alertText = document.getElementById('duplicateAlertText');
+    
+    pendingDuplicateId = null;
+
+    for (let i = 0; i < transactions.length; i++) {
+      for (let j = i + 1; j < transactions.length; j++) {
+        const a = transactions[i];
+        const b = transactions[j];
+        if (a.merchant.toLowerCase() === b.merchant.toLowerCase() && a.amount === b.amount && a.date === b.date) {
+          pendingDuplicateId = b.id;
+          alertText.textContent = `Identical charge detected: ₹${b.amount.toLocaleString('en-IN')} at '${b.merchant}' recorded multiple times on ${b.date}.`;
+          banner.style.display = 'flex';
+          return;
+        }
+      }
+    }
+    banner.style.display = 'none';
+  }
+
+  // Render Table & Metrics
+  function renderLedger() {
+    const tbody = document.getElementById('txTableBody');
+    tbody.innerHTML = '';
+
+    const filtered = transactions.filter(t => {
+      const matchCat = activeCategory === 'all' || t.category === activeCategory;
+      const matchSearch = !searchQuery || t.merchant.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchCat && matchSearch;
+    });
+
+    let totalSpend = 0;
+    let maxSpend = 0;
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 24px; color: var(--text-dim);">No transactions match your criteria.</td></tr>';
+    } else {
+      filtered.forEach(tx => {
+        totalSpend += tx.amount;
+        if (tx.amount > maxSpend) maxSpend = tx.amount;
+
+        const isDuplicate = tx.id === pendingDuplicateId;
+        const row = document.createElement('tr');
+        if (isDuplicate) row.className = 'duplicate-row';
+
+        row.innerHTML = `
+          <td style="font-family: var(--font-mono); font-size: 0.75rem;">${tx.date}</td>
+          <td>
+            <strong>${escapeHtml(tx.merchant)}</strong>
+            ${isDuplicate ? '<span class="duplicate-badge">Duplicate?</span>' : ''}
+          </td>
+          <td><span class="category-tag">${tx.category}</span></td>
+          <td class="amt-cell">₹${tx.amount.toLocaleString('en-IN')}</td>
+          <td style="text-align: center;">
+            <button class="btn btn-sm btn-danger delete-btn" data-id="${tx.id}">Delete</button>
+          </td>
+        `;
+
+        row.querySelector('.delete-btn').addEventListener('click', () => {
+          transactions = transactions.filter(x => x.id !== tx.id);
+          saveData();
+          auditDuplicates();
+          renderLedger();
+          renderBreakdown();
+        });
+
+        tbody.appendChild(row);
+      });
+    }
+
+    // Update Stats
+    document.getElementById('statTotalSpend').textContent = '₹' + totalSpend.toLocaleString('en-IN');
+    document.getElementById('statTxCount').textContent = filtered.length;
+    document.getElementById('statLargestSpend').textContent = '₹' + maxSpend.toLocaleString('en-IN');
+    document.getElementById('tableCountLabel').textContent = `Showing ${filtered.length} of ${transactions.length} entries`;
+  }
+
+  // Render Category Breakdown Bars
+  function renderBreakdown() {
+    const container = document.getElementById('categoryBreakdownContainer');
+    container.innerHTML = '';
+
+    const catTotals = {};
+    let grandTotal = 0;
+
+    transactions.forEach(t => {
+      catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
+      grandTotal += t.amount;
+    });
+
+    const categories = Object.keys(catTotals).sort((a, b) => catTotals[b] - catTotals[a]);
+
+    if (categories.length === 0) {
+      container.innerHTML = '<div style="font-size: 0.75rem; color: var(--text-dim); text-align: center;">No categories recorded.</div>';
+      return;
+    }
+
+    categories.forEach(cat => {
+      const amt = catTotals[cat];
+      const pct = grandTotal > 0 ? Math.round((amt / grandTotal) * 100) : 0;
+
+      const bar = document.createElement('div');
+      bar.className = 'cat-bar';
+      bar.innerHTML = `
+        <div class="cat-bar-header">
+          <span><strong>${cat}</strong> (${pct}%)</span>
+          <span style="font-family: var(--font-mono);">₹${amt.toLocaleString('en-IN')}</span>
+        </div>
+        <div class="cat-bar-track">
+          <div class="cat-bar-fill" style="width: ${pct}%;"></div>
+        </div>
+      `;
+      container.appendChild(bar);
+    });
+  }
+
+  // Savings Projection Calculator
+  function updateSavingsProjection() {
+    const slider = document.getElementById('savingsSlider');
+    const monthly = parseInt(slider.value, 10);
+    document.getElementById('savingsTargetVal').textContent = '₹' + monthly.toLocaleString('en-IN');
+
+    const oneYear = monthly * 12;
+    document.getElementById('proj1Year').textContent = '₹' + oneYear.toLocaleString('en-IN');
+
+    // 3 Year Compound Interest at 7.2% annual rate compounded monthly (Recurring Deposit formula)
+    // A = P * [ ( (1 + r/n)^(nt) - 1 ) / (1 - (1 + r/n)^(-1/3) ) ]
+    const r = 0.072 / 12;
+    const n = 36;
+    let corpus = 0;
+    for (let m = 0; m < n; m++) {
+      corpus = (corpus + monthly) * (1 + r);
+    }
+    document.getElementById('proj3Year').textContent = '₹' + Math.round(corpus).toLocaleString('en-IN');
+  }
+
+  // CSV Export with Formula Injection Security
+  function exportCSV() {
+    let csv = "ID,Date,Merchant,Category,Amount\n";
+    transactions.forEach(t => {
+      // Formula Injection Defense: prefix fields starting with =, +, -, @ with single quote
+      let safeMerchant = t.merchant;
+      if (/^[=\+\-@\t\r]/.test(safeMerchant)) safeMerchant = "'" + safeMerchant;
+      safeMerchant = `"${safeMerchant.replace(/"/g, '""')}"`;
+
+      csv += `"${t.id}","${t.date}",${safeMerchant},"${t.category}",${t.amount}\n`;
+    });
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `money_explorer_ledger_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // HTML sanitization helper
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  // Event Listeners
+  document.addEventListener('DOMContentLoaded', () => {
+    initData();
+    auditDuplicates();
+    renderLedger();
+    renderBreakdown();
+    updateSavingsProjection();
+
+    // Slider
+    document.getElementById('savingsSlider').addEventListener('input', updateSavingsProjection);
+
+    // Filter Buttons
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeCategory = btn.dataset.cat;
+        renderLedger();
+      });
+    });
+
+    // Search Input
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value.trim();
+      renderLedger();
+    });
+
+    // Duplicate Actions
+    document.getElementById('dismissDuplicateBtn').addEventListener('click', () => {
+      document.getElementById('duplicateBanner').style.display = 'none';
+    });
+
+    document.getElementById('purgeDuplicateBtn').addEventListener('click', () => {
+      if (pendingDuplicateId) {
+        transactions = transactions.filter(t => t.id !== pendingDuplicateId);
+        saveData();
+        auditDuplicates();
+        renderLedger();
+        renderBreakdown();
+      }
+    });
+
+    // Reset Demo Data
+    document.getElementById('resetDataBtn').addEventListener('click', () => {
+      if (confirm('Reset ledger back to original October 2026 verified sample records?')) {
+        transactions = JSON.parse(JSON.stringify(INITIAL_TRANSACTIONS));
+        saveData();
+        auditDuplicates();
+        renderLedger();
+        renderBreakdown();
+      }
+    });
+
+    // CSV Export
+    document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
+
+    // Modal dialog handling
+    const dialog = document.getElementById('addTxDialog');
+    document.getElementById('addTxModalBtn').addEventListener('click', () => dialog.showModal());
+    document.getElementById('closeDialogBtn').addEventListener('click', () => dialog.close());
+
+    document.getElementById('addTxForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const merchant = document.getElementById('newMerchant').value.trim();
+      const category = document.getElementById('newCategory').value;
+      const amount = parseFloat(document.getElementById('newAmount').value);
+
+      if (merchant && amount > 0) {
+        transactions.unshift({
+          id: "tx_" + Date.now(),
+          date: new Date().toISOString().split('T')[0],
+          merchant,
+          category,
+          amount
+        });
+        saveData();
+        auditDuplicates();
+        renderLedger();
+        renderBreakdown();
+        dialog.close();
+        document.getElementById('addTxForm').reset();
+      }
+    });
+  });
+</script>
+
+</body>
+</html>
+

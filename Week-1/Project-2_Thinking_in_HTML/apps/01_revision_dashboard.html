@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data:; connect-src 'none'; object-src 'none';">
+  <title>AER-602: Spacecraft Dynamics Revision Dashboard</title>
+  <style>
+    :root {
+      --bg-page: #f8f9fa;
+      --bg-surface: #ffffff;
+      --border-subtle: #e5e7eb;
+      --border-strong: #d1d5db;
+      --text-main: #111827;
+      --text-muted: #4b5563;
+      --text-dim: #9ca3af;
+      --accent: #1e3a8a; /* Deep navy */
+      --accent-soft: #eff6ff;
+      --success: #15803d;
+      --success-soft: #f0fdf4;
+      --warning: #b45309;
+      --danger: #b91c1c;
+      --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-stack);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding: 24px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 20px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .header-title h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .header-title p {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid #bfdbfe;
+    }
+
+    .meta-pills {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    /* Grid Layout */
+    .grid-layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 24px;
+    }
+
+    @media (max-width: 860px) {
+      .grid-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Cards */
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .panel-header h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    /* Countdown Widget */
+    .countdown-box {
+      display: flex;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .time-unit {
+      flex: 1;
+      background: #f9fafb;
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .time-unit .val {
+      font-family: var(--font-mono);
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .time-unit .lbl {
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    .date-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .date-input-row label {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    input[type="date"] {
+      padding: 4px 8px;
+      font-size: 0.8125rem;
+      font-family: var(--font-stack);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      color: var(--text-main);
+      background: #fff;
+    }
+
+    /* Progress Ring */
+    .progress-container {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 12px 0;
+    }
+
+    .progress-info {
+      flex: 1;
+    }
+
+    .progress-info .pct {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+    }
+
+    .progress-info p {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    /* Filter Pills */
+    .filter-bar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      padding: 4px 10px;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-btn:hover {
+      background: #f3f4f6;
+      color: var(--text-main);
+    }
+
+    .filter-btn.active {
+      background: var(--text-main);
+      color: #fff;
+      border-color: var(--text-main);
+    }
+
+    /* Checklist */
+    .topic-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .topic-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 12px;
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      transition: border-color 0.15s ease;
+    }
+
+    .topic-item:hover {
+      border-color: var(--border-strong);
+    }
+
+    .topic-item.completed {
+      background: #fafafa;
+    }
+
+    .topic-item.completed .topic-title {
+      text-decoration: line-through;
+      color: var(--text-dim);
+    }
+
+    .topic-item input[type="checkbox"] {
+      margin-top: 3px;
+      cursor: pointer;
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+    }
+
+    .topic-meta {
+      flex: 1;
+    }
+
+    .topic-title {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-main);
+    }
+
+    .topic-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .topic-tag {
+      font-size: 0.6875rem;
+      font-family: var(--font-mono);
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: #f3f4f6;
+      color: #4b5563;
+      align-self: center;
+    }
+
+    /* Flashcard Widget */
+    .flashcard {
+      background: #f9fafb;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 24px;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+    }
+
+    .card-indicator {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+
+    .card-content {
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--text-main);
+      padding: 10px 0;
+    }
+
+    .card-hint {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-top: 12px;
+    }
+
+    .card-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    .btn {
+      padding: 6px 14px;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .btn:hover { background: #f3f4f6; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover { background: #172554; }
+
+    /* Quiz Widget */
+    .quiz-q {
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .quiz-q:last-child { border-bottom: none; }
+
+    .quiz-prompt {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 10px;
+    }
+
+    .quiz-opts {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .quiz-opt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      font-size: 0.8125rem;
+      cursor: pointer;
+      background: #fff;
+    }
+
+    .quiz-opt:hover { background: #f9fafb; }
+    .quiz-opt input { accent-color: var(--accent); }
+
+    .quiz-feedback {
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      display: none;
+    }
+
+    .feedback-pass { background: var(--success-soft); color: var(--success); border: 1px solid #bbf7d0; }
+    .feedback-fail { background: #fef2f2; color: var(--danger); border: 1px solid #fecaca; }
+
+    .score-banner {
+      padding: 12px;
+      border-radius: 4px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: var(--success);
+      font-size: 0.875rem;
+      font-weight: 600;
+      display: none;
+      margin-top: 16px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="header-title">
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+        <span class="badge">AER-602 Syllabus</span>
+        <span style="font-size: 0.75rem; color: var(--text-dim); font-family: var(--font-mono);">BSERC Spring 2026</span>
+      </div>
+      <h1>Spacecraft Dynamics & Orbital Revision</h1>
+      <p>Study progress, countdown clock, flashcards, and scored verification quiz.</p>
+    </div>
+    <div class="meta-pills">
+      <div style="text-align: right;">
+        <div style="font-weight: 600; color: var(--text-main);">Aditi Rao</div>
+        <div style="font-size: 0.75rem; color: var(--text-dim);">AER-2026-042 (Standard Track)</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="grid-layout">
+    <!-- Main Column: Topics and Quiz -->
+    <div>
+      <!-- Topic Checklist Panel -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>1. Course Modules & Competencies</h2>
+          <button id="resetTopicsBtn" class="btn" style="font-size: 0.75rem;">Reset All</button>
+        </div>
+
+        <div class="filter-bar">
+          <button class="filter-btn active" data-filter="all">All Topics (6)</button>
+          <button class="filter-btn" data-filter="fundamental">Fundamentals</button>
+          <button class="filter-btn" data-filter="maneuver">Maneuvers</button>
+          <button class="filter-btn" data-filter="perturbation">Perturbations</button>
+          <button class="filter-btn" data-filter="descent">Powered Descent</button>
+        </div>
+
+        <div class="topic-list" id="topicListContainer">
+          <!-- Dynamically populated via JS -->
+        </div>
+      </section>
+
+      <!-- Scored Interactive Quiz Panel -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>2. Technical Verification Quiz (5 Questions)</h2>
+          <span style="font-size: 0.75rem; color: var(--text-dim);" id="quizStatusLabel">0/5 Answered</span>
+        </div>
+
+        <form id="quizForm">
+          <div id="quizQuestionsContainer">
+            <!-- Dynamically populated via JS -->
+          </div>
+          <div style="display: flex; gap: 8px; margin-top: 16px;">
+            <button type="button" id="submitQuizBtn" class="btn btn-primary">Score Examination</button>
+            <button type="button" id="resetQuizBtn" class="btn">Clear Answers</button>
+          </div>
+          <div class="score-banner" id="scoreBanner"></div>
+        </form>
+      </section>
+    </div>
+
+    <!-- Sidebar Column: Countdown, Progress Ring & Flashcards -->
+    <div>
+      <!-- Exam Countdown Panel -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Final Exam Clock</h2>
+        </div>
+        <div class="countdown-box">
+          <div class="time-unit"><div class="val" id="cdDays">00</div><div class="lbl">Days</div></div>
+          <div class="time-unit"><div class="val" id="cdHours">00</div><div class="lbl">Hours</div></div>
+          <div class="time-unit"><div class="val" id="cdMins">00</div><div class="lbl">Mins</div></div>
+          <div class="time-unit"><div class="val" id="cdSecs">00</div><div class="lbl">Secs</div></div>
+        </div>
+        <div class="date-input-row">
+          <label for="examDateInput">Target Date:</label>
+          <input type="date" id="examDateInput">
+        </div>
+      </section>
+
+      <!-- Progress Metric Panel -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Curriculum Completion</h2>
+        </div>
+        <div class="progress-container">
+          <svg width="80" height="80" viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="34" stroke="#e5e7eb" stroke-width="8" fill="none"/>
+            <circle id="progressCircle" cx="40" cy="40" r="34" stroke="#1e3a8a" stroke-width="8" fill="none"
+                    stroke-dasharray="213.6" stroke-dashoffset="213.6" stroke-linecap="round"
+                    transform="rotate(-90 40 40)" style="transition: stroke-dashoffset 0.3s ease;"/>
+          </svg>
+          <div class="progress-info">
+            <div class="pct" id="progressPercentageText">0%</div>
+            <p id="progressCountText">0 of 6 topics completed</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Interactive Flashcard Panel -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Active Recall Flashcards</h2>
+        </div>
+        <div class="flashcard" id="flashcardElement">
+          <div class="card-indicator" id="cardCategoryLabel">Question (Tap to Reveal)</div>
+          <div class="card-content" id="cardTextElement">Click below or tap here to begin.</div>
+          <div class="card-hint">Click card to flip side</div>
+        </div>
+        <div class="card-nav">
+          <button class="btn" id="cardPrevBtn">Previous</button>
+          <span style="font-size: 0.75rem; font-family: var(--font-mono); color: var(--text-dim);" id="cardIndexText">1 / 5</span>
+          <button class="btn" id="cardNextBtn">Next</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Topic Dataset
+  const TOPICS = [
+    { id: 1, title: "Two-Body Equations of Motion", sub: "Derivation, standard gravitational parameter μ, specific energy E", cat: "fundamental" },
+    { id: 2, title: "Vis-Viva Energy Relation", sub: "v² = μ(2/r - 1/a), escape velocity, orbital velocity calculations", cat: "fundamental" },
+    { id: 3, title: "Hohmann Transfer Delta-v", sub: "Two-impulse coplanar minimum energy transfer between circular orbits", cat: "maneuver" },
+    { id: 4, title: "Earth Oblateness (J2 Perturbation)", sub: "Nodal regression, apsidal precession, critical inclination 63.435°", cat: "perturbation" },
+    { id: 5, title: "Lunar Transfer & Retrograde LOI", sub: "Translunar insertion, hyperbolic approach, retrograde capture burn", cat: "maneuver" },
+    { id: 6, title: "Powered Lunar Descent (4 Phases)", sub: "Rough braking, attitude hold, fine braking, terminal hover at 150m", cat: "descent" }
+  ];
+
+  // Flashcards Dataset
+  const FLASHCARDS = [
+    { q: "What is the critical inclination for zero apsidal precession under J2?", a: "i = 63.435° or 116.565° (derived from 5*cos²(i) - 1 = 0)." },
+    { q: "State the Vis-Viva equation.", a: "v² = μ * (2/r - 1/a), where μ is gravitational parameter, r is distance, and a is semi-major axis." },
+    { q: "What is the semi-major axis of a Hohmann transfer ellipse?", a: "a_tx = (r1 + r2) / 2, connecting initial orbit r1 and final orbit r2." },
+    { q: "Why was retrograde LOI required for Chandrayaan-3?", a: "Spacecraft arrived on a hyperbolic flyby; retrograde burn (~360 m/s) shed energy into an elliptical lunar orbit." },
+    { q: "At what altitude does the Vikram lander initiate terminal hover mode?", a: "At 150 meters altitude, holding for 22 seconds for laser hazard scanning." }
+  ];
+
+  // Quiz Questions Dataset
+  const QUIZ = [
+    {
+      id: "q1",
+      prompt: "1. Which factor in the J2 secular perturbation causes apsidal precession to cease?",
+      options: ["3·cos(i) - 1 = 0", "5·cos²(i) - 1 = 0", "sin(i) = 0", "cos(2i) + 1 = 0"],
+      answer: 1,
+      explanation: "Apsidal precession rate is proportional to (5·cos²(i) - 1). Setting this to zero yields i ≈ 63.435°."
+    },
+    {
+      id: "q2",
+      prompt: "2. In an unperturbed two-body system, which conservation law guarantees planar motion?",
+      options: ["Conservation of linear momentum", "Conservation of specific angular momentum (h = r x v)", "Conservation of kinetic energy", "Conservation of mass"],
+      answer: 1,
+      explanation: "Because h = r x v is a constant vector normal to motion, position and velocity stay strictly in one 2D plane."
+    },
+    {
+      id: "q3",
+      prompt: "3. What is the semi-major axis of a transfer orbit from LEO (r1=6,678 km) to GEO (r2=42,164 km)?",
+      options: ["24,421 km", "48,842 km", "35,486 km", "18,920 km"],
+      answer: 0,
+      explanation: "a_tx = (6678 + 42164) / 2 = 24,421 km."
+    },
+    {
+      id: "q4",
+      prompt: "4. Why is a retrograde burn performed during Lunar Orbit Insertion (LOI)?",
+      options: ["To increase orbital inclination", "To counteract lunar gravitational acceleration", "To reduce hyperbolic arrival speed below lunar escape velocity", "To activate solar panels"],
+      answer: 2,
+      explanation: "Approaching spacecraft travel at hyperbolic excess speed. A retrograde impulse sheds velocity to achieve closed orbital capture."
+    },
+    {
+      id: "q5",
+      prompt: "5. During Chandrayaan-3's powered descent, at what height did the LHDA camera perform hazard detection?",
+      options: ["7.4 km", "6.8 km", "800 m", "150 m"],
+      answer: 3,
+      explanation: "At 150 meters altitude, the lander enters a 22-second hover mode while scanning for boulders greater than 0.5 meters."
+    }
+  ];
+
+  // State Management
+  let completedTopics = new Set();
+  let currentCardIndex = 0;
+  let isCardFlipped = false;
+  let activeFilter = 'all';
+
+  // 1. Render Topics
+  function renderTopics() {
+    const container = document.getElementById('topicListContainer');
+    container.innerHTML = '';
+
+    const filtered = activeFilter === 'all' 
+      ? TOPICS 
+      : TOPICS.filter(t => t.cat === activeFilter);
+
+    if (filtered.length === 0) {
+      container.innerHTML = '<div style="padding: 16px; font-size: 0.8125rem; color: var(--text-dim); text-align: center;">No topics in this category.</div>';
+      return;
+    }
+
+    filtered.forEach(topic => {
+      const isDone = completedTopics.has(topic.id);
+      const item = document.createElement('div');
+      item.className = 'topic-item' + (isDone ? ' completed' : '');
+      item.innerHTML = `
+        <input type="checkbox" id="topic_${topic.id}" ${isDone ? 'checked' : ''}>
+        <div class="topic-meta">
+          <label for="topic_${topic.id}" class="topic-title" style="cursor: pointer;">${escapeHtml(topic.title)}</label>
+          <div class="topic-sub">${escapeHtml(topic.sub)}</div>
+        </div>
+        <span class="topic-tag">${topic.cat}</span>
+      `;
+
+      item.querySelector('input').addEventListener('change', (e) => {
+        if (e.target.checked) completedTopics.add(topic.id);
+        else completedTopics.delete(topic.id);
+        saveState();
+        updateProgress();
+        renderTopics();
+      });
+
+      container.appendChild(item);
+    });
+  }
+
+  // 2. Progress Ring Calculation
+  function updateProgress() {
+    const total = TOPICS.length;
+    const completed = completedTopics.size;
+    const pct = Math.round((completed / total) * 100);
+    
+    document.getElementById('progressPercentageText').textContent = pct + '%';
+    document.getElementById('progressCountText').textContent = `${completed} of ${total} topics completed`;
+    
+    // Circumference = 2 * PI * 34 ≈ 213.6
+    const circumference = 213.6;
+    const offset = circumference - (circumference * pct / 100);
+    document.getElementById('progressCircle').style.strokeDashoffset = offset;
+  }
+
+  // 3. Countdown Timer
+  function initCountdown() {
+    const dateInput = document.getElementById('examDateInput');
+    // Default exam date: 30 days from today
+    const defaultDate = new Date();
+    defaultDate.setDate(defaultDate.getDate() + 30);
+    dateInput.value = defaultDate.toISOString().split('T')[0];
+
+    function tick() {
+      const target = new Date(dateInput.value + 'T09:00:00').getTime();
+      const now = new Date().getTime();
+      const diff = target - now;
+
+      if (diff <= 0) {
+        document.getElementById('cdDays').textContent = '00';
+        document.getElementById('cdHours').textContent = '00';
+        document.getElementById('cdMins').textContent = '00';
+        document.getElementById('cdSecs').textContent = '00';
+        return;
+      }
+
+      const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      const s = Math.floor((diff % (1000 * 60)) / 1000);
+
+      document.getElementById('cdDays').textContent = String(d).padStart(2, '0');
+      document.getElementById('cdHours').textContent = String(h).padStart(2, '0');
+      document.getElementById('cdMins').textContent = String(m).padStart(2, '0');
+      document.getElementById('cdSecs').textContent = String(s).padStart(2, '0');
+    }
+
+    dateInput.addEventListener('change', tick);
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  // 4. Flashcard System
+  function updateFlashcard() {
+    const card = FLASHCARDS[currentCardIndex];
+    const catLabel = document.getElementById('cardCategoryLabel');
+    const textEl = document.getElementById('cardTextElement');
+    const indexText = document.getElementById('cardIndexText');
+
+    if (isCardFlipped) {
+      catLabel.textContent = "Answer / Formula";
+      textEl.textContent = card.a;
+      textEl.style.color = "var(--accent)";
+    } else {
+      catLabel.textContent = "Concept Prompt (Tap to Reveal)";
+      textEl.textContent = card.q;
+      textEl.style.color = "var(--text-main)";
+    }
+
+    indexText.textContent = `${currentCardIndex + 1} / ${FLASHCARDS.length}`;
+    document.getElementById('cardPrevBtn').disabled = currentCardIndex === 0;
+    document.getElementById('cardNextBtn').disabled = currentCardIndex === FLASHCARDS.length - 1;
+  }
+
+  // 5. Quiz Rendering & Scoring
+  function renderQuiz() {
+    const container = document.getElementById('quizQuestionsContainer');
+    container.innerHTML = '';
+
+    QUIZ.forEach((q, idx) => {
+      const qDiv = document.createElement('div');
+      qDiv.className = 'quiz-q';
+      qDiv.innerHTML = `
+        <div class="quiz-prompt">${escapeHtml(q.prompt)}</div>
+        <div class="quiz-opts">
+          ${q.options.map((opt, optIdx) => `
+            <label class="quiz-opt">
+              <input type="radio" name="${q.id}" value="${optIdx}">
+              <span>${escapeHtml(opt)}</span>
+            </label>
+          `).join('')}
+        </div>
+        <div class="quiz-feedback" id="feedback_${q.id}"></div>
+      `;
+      container.appendChild(qDiv);
+    });
+
+    // Update answered count
+    container.addEventListener('change', updateQuizAnsweredCount);
+  }
+
+  function updateQuizAnsweredCount() {
+    const total = QUIZ.length;
+    let answered = 0;
+    QUIZ.forEach(q => {
+      if (document.querySelector(`input[name="${q.id}"]:checked`)) answered++;
+    });
+    document.getElementById('quizStatusLabel').textContent = `${answered}/${total} Answered`;
+  }
+
+  function scoreQuiz() {
+    let score = 0;
+    QUIZ.forEach(q => {
+      const selected = document.querySelector(`input[name="${q.id}"]:checked`);
+      const feedbackEl = document.getElementById(`feedback_${q.id}`);
+      feedbackEl.style.display = 'block';
+
+      if (!selected) {
+        feedbackEl.className = 'quiz-feedback feedback-fail';
+        feedbackEl.textContent = 'Unattempted. ' + q.explanation;
+      } else if (parseInt(selected.value, 10) === q.answer) {
+        score++;
+        feedbackEl.className = 'quiz-feedback feedback-pass';
+        feedbackEl.textContent = 'Correct! ' + q.explanation;
+      } else {
+        feedbackEl.className = 'quiz-feedback feedback-fail';
+        feedbackEl.textContent = 'Incorrect. ' + q.explanation;
+      }
+    });
+
+    const banner = document.getElementById('scoreBanner');
+    banner.style.display = 'block';
+    banner.textContent = `Examination Result: ${score} of ${QUIZ.length} correct (${Math.round(score / QUIZ.length * 100)}%). Explanations displayed above.`;
+  }
+
+  function resetQuiz() {
+    document.querySelectorAll('#quizForm input[type="radio"]').forEach(r => r.checked = false);
+    document.querySelectorAll('.quiz-feedback').forEach(f => { f.style.display = 'none'; f.textContent = ''; });
+    document.getElementById('scoreBanner').style.display = 'none';
+    updateQuizAnsweredCount();
+  }
+
+  // Sanitization helper
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  // Persistence (LocalStorage)
+  function saveState() {
+    try {
+      localStorage.setItem('aer602_topics', JSON.stringify(Array.from(completedTopics)));
+    } catch (e) {}
+  }
+
+  function loadState() {
+    try {
+      const saved = localStorage.getItem('aer602_topics');
+      if (saved) {
+        const arr = JSON.parse(saved);
+        if (Array.isArray(arr)) completedTopics = new Set(arr);
+      }
+    } catch (e) {}
+  }
+
+  // Event Listeners
+  document.addEventListener('DOMContentLoaded', () => {
+    loadState();
+    renderTopics();
+    updateProgress();
+    initCountdown();
+    renderQuiz();
+    updateFlashcard();
+
+    // Flashcard events
+    document.getElementById('flashcardElement').addEventListener('click', () => {
+      isCardFlipped = !isCardFlipped;
+      updateFlashcard();
+    });
+
+    document.getElementById('cardPrevBtn').addEventListener('click', () => {
+      if (currentCardIndex > 0) {
+        currentCardIndex--;
+        isCardFlipped = false;
+        updateFlashcard();
+      }
+    });
+
+    document.getElementById('cardNextBtn').addEventListener('click', () => {
+      if (currentCardIndex < FLASHCARDS.length - 1) {
+        currentCardIndex++;
+        isCardFlipped = false;
+        updateFlashcard();
+      }
+    });
+
+    // Topic Filters
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeFilter = btn.dataset.filter;
+        renderTopics();
+      });
+    });
+
+    // Reset Topics
+    document.getElementById('resetTopicsBtn').addEventListener('click', () => {
+      if (confirm('Reset all topic checkboxes?')) {
+        completedTopics.clear();
+        saveState();
+        updateProgress();
+        renderTopics();
+      }
+    });
+
+    // Quiz Buttons
+    document.getElementById('submitQuizBtn').addEventListener('click', scoreQuiz);
+    document.getElementById('resetQuizBtn').addEventListener('click', resetQuiz);
+  });
+</script>
+
+</body>
+</html>
+

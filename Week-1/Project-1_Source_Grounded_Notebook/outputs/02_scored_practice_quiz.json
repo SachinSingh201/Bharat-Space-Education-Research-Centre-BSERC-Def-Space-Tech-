@@ -1,0 +1,68 @@
+[
+  {
+    "id": 1,
+    "question": "What mathematical condition produces the critical inclination where secular rotation of the argument of periapsis (apsidal precession) vanishes?",
+    "options": [
+      "3 * cos(i) - 1 = 0",
+      "5 * cos^2(i) - 1 = 0",
+      "sin(i) = 0",
+      "cos(2i) + 1 = 0"
+    ],
+    "correct_index": 1,
+    "explanation": "According to the J2 perturbation equation for apsidal precession, d_omega/dt is proportional to (5*cos^2(i) - 1). Setting this factor to zero yields cos(i) = 1/sqrt(5), giving i ≈ 63.435° or 116.565°.",
+    "citation": "SRC-03, Section 2; SRC-06, Question 2"
+  },
+  {
+    "id": 2,
+    "question": "In an unperturbed two-body gravitational problem, which specific physical property ensures that orbital motion is strictly planar?",
+    "options": [
+      "Conservation of specific mechanical energy",
+      "Conservation of specific angular momentum vector (h = r x v)",
+      "Newton's Third Law action-reaction symmetry",
+      "The constant value of the Vis-Viva semi-major axis"
+    ],
+    "correct_index": 1,
+    "explanation": "Because specific angular momentum h = r x v is a constant vector perpendicular to both position and velocity, the motion is strictly confined to a fixed 2D plane.",
+    "citation": "SRC-01, Section 4.1"
+  },
+  {
+    "id": 3,
+    "question": "What is the total delta-v required to transfer a satellite from a 300 km low-Earth orbit to geostationary orbit (r = 42,164 km) via a standard Hohmann transfer?",
+    "options": [
+      "1.46 km/s",
+      "2.43 km/s",
+      "3.89 km/s",
+      "7.73 km/s"
+    ],
+    "correct_index": 2,
+    "explanation": "The first perigee impulse requires ~2.425 km/s and the circularization impulse at apogee requires ~1.465 km/s, giving a total delta-v of 3.890 km/s.",
+    "citation": "SRC-06, Question 1; SRC-01, Section 4.3"
+  },
+  {
+    "id": 4,
+    "question": "During the powered descent of Chandrayaan-3, at what altitude was the 22-second hover mode initiated for hazard detection?",
+    "options": [
+      "7.4 km",
+      "6.8 km",
+      "800 m",
+      "150 m"
+    ],
+    "correct_index": 3,
+    "explanation": "Terminal descent and hazard detection entered hover mode at 150 meters altitude, where the LHDA camera scanned for boulders greater than 0.5 meters.",
+    "citation": "SRC-05, Excerpt 2"
+  },
+  {
+    "id": 5,
+    "question": "Why did ISRO employ 5 Earth-Bound Manoeuvres (EBMs) rather than a direct Trans-Lunar Injection for Chandrayaan-3?",
+    "options": [
+      "To avoid passing through the Van Allen radiation belts",
+      "Mass and launcher propulsion constraints requiring stepwise apogee raising using the 440 N LAM at perigee",
+      "Because the Moon's gravitational sphere of influence was not yet aligned",
+      "To calibrate ground telemetry stations across Europe and Australia"
+    ],
+    "correct_index": 1,
+    "explanation": "Due to payload mass constraints and launcher capability, direct high-thrust lunar injection was replaced by a step-wise apogee raising strategy utilizing the 440 N Liquid Apogee Motor firing strictly at perigee.",
+    "citation": "SRC-02, Section 2"
+  }
+]
+

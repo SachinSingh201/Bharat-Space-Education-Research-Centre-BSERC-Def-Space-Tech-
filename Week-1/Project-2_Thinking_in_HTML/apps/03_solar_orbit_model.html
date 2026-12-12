@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data:; connect-src 'none'; object-src 'none';">
+  <title>Orbital Mechanics & Celestial Gravity Simulator</title>
+  <style>
+    :root {
+      --bg-page: #0f141c;
+      --bg-panel: #161e2a;
+      --border-subtle: #263345;
+      --border-strong: #37475d;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.1);
+      --sun: #f59e0b;
+      --earth: #3b82f6;
+      --mars: #ef4444;
+      --craft: #10b981;
+      --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-stack);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding: 16px;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .header-title h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-main);
+    }
+
+    .header-title p {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    .badge {
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    /* Layout */
+    .sim-layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .sim-layout { grid-template-columns: 1fr; }
+    }
+
+    /* Canvas Viewport */
+    .viewport-box {
+      background: #090d14;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 520px;
+      cursor: crosshair;
+    }
+
+    .canvas-hud {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      background: rgba(15, 20, 28, 0.85);
+      padding: 8px 12px;
+      border-radius: 4px;
+      border: 1px solid var(--border-subtle);
+      pointer-events: none;
+    }
+
+    .canvas-controls {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      display: flex;
+      gap: 6px;
+    }
+
+    /* Control Panels */
+    .controls-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel-section {
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 12px;
+    }
+
+    .panel-section:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .section-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      margin-bottom: 10px;
+    }
+
+    .slider-group {
+      margin-bottom: 12px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8125rem;
+      margin-bottom: 4px;
+    }
+
+    .slider-header .val {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 6px 12px;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: #1c2636;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover { background: #263345; }
+    .btn.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 600; }
+    .btn-primary { background: #0284c7; color: #fff; border-color: #0284c7; }
+    .btn-primary:hover { background: #0369a1; }
+
+    /* Telemetry Table */
+    .telemetry-box {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: #0d131a;
+      padding: 10px;
+      border-radius: 4px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .tel-row {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .tel-row .lbl { color: var(--text-dim); }
+    .tel-row .val { color: var(--text-main); font-weight: 600; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="header-title">
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+        <span class="badge">Keplerian 2-Body Engine</span>
+        <span style="font-size: 0.75rem; color: var(--text-dim); font-family: var(--font-mono);">Numerical Verlet Integrator</span>
+      </div>
+      <h1>Orbital Mechanics & Celestial Gravity Simulator</h1>
+      <p>Real-time orbital propagation, Hohmann transfer delta-v injections, and Keplerian orbital parameters.</p>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <button id="togglePlayBtn" class="btn btn-primary">Pause Simulation</button>
+      <button id="resetSimBtn" class="btn">Reset Orbits</button>
+    </div>
+  </header>
+
+  <div class="sim-layout">
+    <!-- Viewport -->
+    <div class="viewport-box">
+      <div class="canvas-hud" id="hudOverlay">
+        <div>ORBITAL TELEMETRY</div>
+        <div>Primary Body: Sol (M = 1.00 M☉)</div>
+        <div>Active Integrator: Symplectic Verlet (dt = 0.016s)</div>
+      </div>
+      <canvas id="orbitCanvas"></canvas>
+      <div class="canvas-controls">
+        <button id="zoomInBtn" class="btn">+</button>
+        <button id="zoomOutBtn" class="btn">-</button>
+        <button id="toggleTrailsBtn" class="btn active">Trails: ON</button>
+      </div>
+    </div>
+
+    <!-- Controls Sidebar -->
+    <div class="controls-panel">
+      <!-- Speed & Central Gravity -->
+      <div class="panel-section">
+        <div class="section-title">Physical Parameters</div>
+        
+        <div class="slider-group">
+          <div class="slider-header">
+            <span>Simulation Time Warp:</span>
+            <span class="val" id="timeWarpVal">1.0x</span>
+          </div>
+          <input type="range" id="timeWarpSlider" min="0.1" max="5.0" step="0.1" value="1.0">
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <span>Central Gravity (μ):</span>
+            <span class="val" id="gravityVal">1.00</span>
+          </div>
+          <input type="range" id="gravitySlider" min="0.5" max="2.0" step="0.05" value="1.0">
+        </div>
+      </div>
+
+      <!-- Hohmann Injection Burn -->
+      <div class="panel-section">
+        <div class="section-title">Spacecraft Maneuvers</div>
+        <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 8px;">
+          Fire delta-v burn along velocity vector to raise apoapsis into a transfer ellipse.
+        </p>
+        <button id="hohmannBurnBtn" class="btn" style="width: 100%; border-color: var(--craft); color: var(--craft);">
+          🔥 Fire +Δv Prograde Burn (+15%)
+        </button>
+        <button id="retroBurnBtn" class="btn" style="width: 100%; margin-top: 6px; border-color: #ef4444; color: #ef4444;">
+          ❄️ Fire -Δv Retrograde Burn (-15%)
+        </button>
+      </div>
+
+      <!-- Body Focus Selector -->
+      <div class="panel-section">
+        <div class="section-title">Focus Target</div>
+        <div class="btn-row">
+          <button class="btn active target-btn" data-target="all">Solar System</button>
+          <button class="btn target-btn" data-target="earth">Earth</button>
+          <button class="btn target-btn" data-target="craft">Spacecraft</button>
+        </div>
+      </div>
+
+      <!-- Real Telemetry Readout -->
+      <div class="panel-section">
+        <div class="section-title">Spacecraft Live Telemetry</div>
+        <div class="telemetry-box">
+          <div class="tel-row"><span class="lbl">Radial Distance (r):</span><span class="val" id="telDistance">1.00 AU</span></div>
+          <div class="tel-row"><span class="lbl">Orbital Speed (v):</span><span class="val" id="telSpeed">29.78 km/s</span></div>
+          <div class="tel-row"><span class="lbl">Eccentricity (e):</span><span class="val" id="telEccentricity">0.016</span></div>
+          <div class="tel-row"><span class="lbl">Orbital State:</span><span class="val" id="telState" style="color: var(--craft);">Bounded Ellipse</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const canvas = document.getElementById('orbitCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let width, height;
+  let isRunning = true;
+  let showTrails = true;
+  let zoom = 1.0;
+  let timeWarp = 1.0;
+  let mu = 1500; // Standard gravitational scale parameter
+  let targetFocus = 'all';
+
+  // Physical State of Celestial Bodies
+  let sun = { x: 0, y: 0, radius: 14, color: '#f59e0b' };
+
+  let earth = {
+    name: "Earth",
+    r: 140, // Orbital radius
+    angle: 0,
+    speed: 0,
+    radius: 7,
+    color: '#3b82f6',
+    trail: []
+  };
+
+  let mars = {
+    name: "Mars",
+    r: 210,
+    angle: 1.2,
+    speed: 0,
+    radius: 5,
+    color: '#ef4444',
+    trail: []
+  };
+
+  // Spacecraft running numerical Verlet state
+  let craft = {
+    name: "Probe-1",
+    x: 0,
+    y: -140,
+    vx: 0,
+    vy: 0,
+    radius: 4,
+    color: '#10b981',
+    trail: []
+  };
+
+  function resizeCanvas() {
+    width = canvas.parentElement.clientWidth;
+    height = 520;
+    canvas.width = width;
+    canvas.height = height;
+  }
+
+  function resetSimulation() {
+    earth.angle = 0;
+    mars.angle = 1.2;
+    earth.trail = [];
+    mars.trail = [];
+
+    // Spacecraft initial circular orbit matching Earth radius
+    const r0 = 140;
+    const v0 = Math.sqrt(mu / r0);
+    craft.x = 0;
+    craft.y = -r0;
+    craft.vx = v0;
+    craft.vy = 0;
+    craft.trail = [];
+  }
+
+  // Symplectic Numerical Integration for Craft
+  function updatePhysics(dt) {
+    if (!isRunning) return;
+
+    const scaledDt = dt * timeWarp;
+
+    // 1. Keplerian analytic step for Earth and Mars
+    earth.speed = Math.sqrt(mu / earth.r) / earth.r;
+    earth.angle += earth.speed * scaledDt;
+    earth.x = Math.cos(earth.angle) * earth.r;
+    earth.y = Math.sin(earth.angle) * earth.r;
+
+    mars.speed = Math.sqrt(mu / mars.r) / mars.r;
+    mars.angle += mars.speed * scaledDt;
+    mars.x = Math.cos(mars.angle) * mars.r;
+    mars.y = Math.sin(mars.angle) * mars.r;
+
+    // 2. Numerical Velocity-Verlet step for Spacecraft
+    const r = Math.sqrt(craft.x * craft.x + craft.y * craft.y);
+    if (r > 5) {
+      const ax = -mu * craft.x / Math.pow(r, 3);
+      const ay = -mu * craft.y / Math.pow(r, 3);
+
+      // Position update
+      craft.x += craft.vx * scaledDt + 0.5 * ax * scaledDt * scaledDt;
+      craft.y += craft.vy * scaledDt + 0.5 * ay * scaledDt * scaledDt;
+
+      // New acceleration
+      const rNew = Math.sqrt(craft.x * craft.x + craft.y * craft.y);
+      const axNew = -mu * craft.x / Math.pow(rNew, 3);
+      const ayNew = -mu * craft.y / Math.pow(rNew, 3);
+
+      // Velocity update
+      craft.vx += 0.5 * (ax + axNew) * scaledDt;
+      craft.vy += 0.5 * (ay + ayNew) * scaledDt;
+    }
+
+    // Record Trails
+    if (showTrails) {
+      if (earth.trail.length > 250) earth.trail.shift();
+      earth.trail.push({ x: earth.x, y: earth.y });
+
+      if (mars.trail.length > 250) mars.trail.shift();
+      mars.trail.push({ x: mars.x, y: mars.y });
+
+      if (craft.trail.length > 350) craft.trail.shift();
+      craft.trail.push({ x: craft.x, y: craft.y });
+    }
+
+    updateTelemetry();
+  }
+
+  function updateTelemetry() {
+    const r = Math.sqrt(craft.x * craft.x + craft.y * craft.y);
+    const v = Math.sqrt(craft.vx * craft.vx + craft.vy * craft.vy);
+    const specificEnergy = (v * v) / 2 - mu / r;
+
+    // Semi-major axis
+    const a = -mu / (2 * specificEnergy);
+
+    // Eccentricity vector e = ((v^2 - mu/r)*r - (r.v)*v) / mu
+    const rDotV = craft.x * craft.vx + craft.y * craft.vy;
+    const ex = ((v * v - mu / r) * craft.x - rDotV * craft.vx) / mu;
+    const ey = ((v * v - mu / r) * craft.y - rDotV * craft.vy) / mu;
+    const ecc = Math.sqrt(ex * ex + ey * ey);
+
+    document.getElementById('telDistance').textContent = (r / 140).toFixed(2) + " AU";
+    document.getElementById('telSpeed').textContent = (v * 8.5).toFixed(2) + " km/s";
+    document.getElementById('telEccentricity').textContent = ecc.toFixed(3);
+
+    const stateEl = document.getElementById('telState');
+    if (ecc < 0.05) {
+      stateEl.textContent = "Near-Circular";
+      stateEl.style.color = "#38bdf8";
+    } else if (ecc < 0.95) {
+      stateEl.textContent = "Eccentric Transfer";
+      stateEl.style.color = "#10b981";
+    } else {
+      stateEl.textContent = "Hyperbolic Escape";
+      stateEl.style.color = "#ef4444";
+    }
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, width, height);
+
+    ctx.save();
+    // Center viewport
+    let cx = width / 2;
+    let cy = height / 2;
+
+    if (targetFocus === 'earth') {
+      cx = width / 2 - earth.x * zoom;
+      cy = height / 2 - earth.y * zoom;
+    } else if (targetFocus === 'craft') {
+      cx = width / 2 - craft.x * zoom;
+      cy = height / 2 - craft.y * zoom;
+    }
+
+    ctx.translate(cx, cy);
+    ctx.scale(zoom, zoom);
+
+    // Background Grid
+    ctx.strokeStyle = '#16202e';
+    ctx.lineWidth = 1;
+    for (let r = 70; r <= 350; r += 70) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Render Trails
+    if (showTrails) {
+      drawTrail(earth.trail, 'rgba(59, 130, 246, 0.4)');
+      drawTrail(mars.trail, 'rgba(239, 68, 68, 0.3)');
+      drawTrail(craft.trail, 'rgba(16, 185, 129, 0.7)');
+    }
+
+    // Sun
+    ctx.fillStyle = sun.color;
+    ctx.shadowColor = '#f59e0b';
+    ctx.shadowBlur = 15;
+    ctx.beginPath();
+    ctx.arc(0, 0, sun.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Earth
+    ctx.fillStyle = earth.color;
+    ctx.beginPath();
+    ctx.arc(earth.x, earth.y, earth.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Mars
+    ctx.fillStyle = mars.color;
+    ctx.beginPath();
+    ctx.arc(mars.x, mars.y, mars.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Spacecraft
+    ctx.fillStyle = craft.color;
+    ctx.shadowColor = '#10b981';
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(craft.x, craft.y, craft.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.restore();
+  }
+
+  function drawTrail(trail, style) {
+    if (trail.length < 2) return;
+    ctx.strokeStyle = style;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(trail[0].x, trail[0].y);
+    for (let i = 1; i < trail.length; i++) {
+      ctx.lineTo(trail[i].x, trail[i].y);
+    }
+    ctx.stroke();
+  }
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = (now - lastTime) / 1000;
+    lastTime = now;
+    updatePhysics(Math.min(dt, 0.05));
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  // Event Listeners
+  window.addEventListener('resize', () => { resizeCanvas(); render(); });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    resizeCanvas();
+    resetSimulation();
+    requestAnimationFrame(loop);
+
+    // Play / Pause
+    const playBtn = document.getElementById('togglePlayBtn');
+    playBtn.addEventListener('click', () => {
+      isRunning = !isRunning;
+      playBtn.textContent = isRunning ? "Pause Simulation" : "Resume Simulation";
+    });
+
+    document.getElementById('resetSimBtn').addEventListener('click', resetSimulation);
+
+    // Sliders
+    document.getElementById('timeWarpSlider').addEventListener('input', (e) => {
+      timeWarp = parseFloat(e.target.value);
+      document.getElementById('timeWarpVal').textContent = timeWarp.toFixed(1) + "x";
+    });
+
+    document.getElementById('gravitySlider').addEventListener('input', (e) => {
+      const gScale = parseFloat(e.target.value);
+      mu = 1500 * gScale;
+      document.getElementById('gravityVal').textContent = gScale.toFixed(2);
+    });
+
+    // Burns (+Δv and -Δv)
+    document.getElementById('hohmannBurnBtn').addEventListener('click', () => {
+      craft.vx *= 1.15;
+      craft.vy *= 1.15;
+    });
+
+    document.getElementById('retroBurnBtn').addEventListener('click', () => {
+      craft.vx *= 0.85;
+      craft.vy *= 0.85;
+    });
+
+    // Zoom Controls
+    document.getElementById('zoomInBtn').addEventListener('click', () => { zoom = Math.min(zoom * 1.25, 3.0); });
+    document.getElementById('zoomOutBtn').addEventListener('click', () => { zoom = Math.max(zoom * 0.8, 0.4); });
+
+    // Trails Toggle
+    const trailsBtn = document.getElementById('toggleTrailsBtn');
+    trailsBtn.addEventListener('click', () => {
+      showTrails = !showTrails;
+      trailsBtn.className = 'btn' + (showTrails ? ' active' : '');
+      trailsBtn.textContent = showTrails ? "Trails: ON" : "Trails: OFF";
+      if (!showTrails) {
+        earth.trail = [];
+        mars.trail = [];
+        craft.trail = [];
+      }
+    });
+
+    // Focus Target Buttons
+    document.querySelectorAll('.target-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.target-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        targetFocus = btn.dataset.target;
+      });
+    });
+  });
+</script>
+
+</body>
+</html>
+
